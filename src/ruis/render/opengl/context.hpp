@@ -34,6 +34,11 @@ class context : public ruis::render::context
 {
 	GLuint default_framebuffer;
 
+	// the current viewport rectangle in top-left origin coordinates
+	// (x right, y down). Kept as renderer state so get_viewport() can return
+	// the exact same coordinate convention set_viewport() accepts.
+	r4::rectangle<uint32_t> viewport{0, 0, 0, 0};
+
 public:
 	context(
 		utki::shared_ref<ruis::render::native_window> native_window, //

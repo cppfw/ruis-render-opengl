@@ -123,12 +123,15 @@ void context::clear_framebuffer_stencil()
 
 r4::vector2<uint32_t> context::to_window_coords(const ruis::vec2& point) const
 {
+	// the window coordinate system is top-left origin (x right, y down):
+	// framework top-left (NDC y = +1) maps to (0, 0). So y is flipped.
 	auto vp = this->get_viewport();
 
-	auto p = point + ruis::vec2(1, 1);
-	p = max(p, {0, 0}); // clamp to >= 0
+	auto p = ruis::vec2(point.x() + 1, 1 - point.y());
 	p /= 2;
 	p.comp_multiply(vp.d.to<real>());
+	p = max(p, ruis::vec2(0, 0));
+	p = min(p, vp.d.to<real>());
 	p = round(p);
 	return p.to<uint32_t>() + vp.p;
 }
@@ -158,9 +161,14 @@ r4::rectangle<uint32_t> context::get_scissor() const
 	}
 #endif
 
+	// OpenGL reports the scissor in bottom-left origin coordinates;
+	// convert to the top-left origin convention used by the framework.
+	const auto viewport = this->get_viewport();
+	const int total_height = int(viewport.d.y());
+
 	return {
 		uint32_t(osb[0]), //
-		uint32_t(osb[1]),
+		uint32_t(total_height - osb[1] - osb[3]), //
 		uint32_t(osb[2]),
 		uint32_t(osb[3])
 	};
@@ -168,9 +176,15 @@ r4::rectangle<uint32_t> context::get_scissor() const
 
 void context::set_scissor(const r4::rectangle<uint32_t>& r)
 {
+	// the given rectangle is in top-left origin coordinates (x right, y down);
+	// convert to the bottom-left origin coordinates expected by glScissor().
+	const auto vp = this->get_viewport();
+	const int total_height = int(vp.d.y());
+	const int y_gl = total_height - int(r.p.y()) - int(r.d.y());
+
 	glScissor(
 		GLint(r.p.x()), //
-		GLint(r.p.y()),
+		GLint(y_gl), //
 		GLint(r.d.x()),
 		GLint(r.d.y())
 	);
@@ -179,29 +193,21 @@ void context::set_scissor(const r4::rectangle<uint32_t>& r)
 
 r4::rectangle<uint32_t> context::get_viewport() const
 {
-	std::array<GLint, 4> vp{};
-
-	glGetIntegerv(GL_VIEWPORT, vp.data());
-
-#ifdef DEBUG
-	for (auto n : vp) {
-		utki::assert(n >= 0, SL);
-	}
-#endif
-
-	return {
-		uint32_t(vp[0]), //
-		uint32_t(vp[1]),
-		uint32_t(vp[2]),
-		uint32_t(vp[3])
-	};
+	// the viewport is always stored in top-left origin coordinates
+	return this->viewport;
 }
 
 void context::set_viewport(const r4::rectangle<uint32_t>& r)
 {
+	// store the viewport in top-left origin coordinates
+	this->viewport = r;
+
+	// OpenGL uses a bottom-left origin for glViewport(). The viewport always
+	// covers the whole target (its top-left position is (0, 0) and its size matches
+	// the target's size), so its bottom-left equivalent is (0, 0, w, h).
 	glViewport(
-		GLint(r.p.x()), //
-		GLint(r.p.y()),
+		GLint(0), //
+		GLint(0), //
 		GLint(r.d.x()),
 		GLint(r.d.y())
 	);
