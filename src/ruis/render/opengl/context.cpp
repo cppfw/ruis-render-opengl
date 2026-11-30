@@ -80,12 +80,6 @@ utki::shared_ref<ruis::render::frame_buffer> context::make_framebuffer(
 
 void context::set_framebuffer_internal(ruis::render::frame_buffer* fb)
 {
-	if (fb) {
-		this->current_fb = fb->weak_from_this();
-	} else {
-		this->current_fb.reset();
-	}
-
 	if (!fb) {
 		glBindFramebuffer(GL_FRAMEBUFFER, this->default_framebuffer);
 		assert_opengl_no_error();
@@ -197,7 +191,7 @@ r4::rectangle<uint32_t> context::get_viewport() const
 
 uint32_t context::effective_target_height() const
 {
-	auto fb = this->current_fb.lock();
+	auto fb = this->get_framebuffer();
 	if (fb) {
 		return fb->dims().y();
 	}
