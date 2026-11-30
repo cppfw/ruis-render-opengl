@@ -163,8 +163,7 @@ r4::rectangle<uint32_t> context::get_scissor() const
 
 	// OpenGL reports the scissor in bottom-left origin coordinates;
 	// convert to the top-left origin convention used by the framework.
-	const auto viewport = this->get_viewport();
-	const int total_height = int(viewport.d.y());
+	const int total_height = int(this->effective_target_height());
 
 	return {
 		uint32_t(osb[0]), //
@@ -178,8 +177,7 @@ void context::set_scissor(const r4::rectangle<uint32_t>& r)
 {
 	// the given rectangle is in top-left origin coordinates (x right, y down);
 	// convert to the bottom-left origin coordinates expected by glScissor().
-	const auto vp = this->get_viewport();
-	const int total_height = int(vp.d.y());
+	const int total_height = int(this->effective_target_height());
 	const int y_gl = total_height - int(r.p.y()) - int(r.d.y());
 
 	glScissor(
@@ -197,17 +195,29 @@ r4::rectangle<uint32_t> context::get_viewport() const
 	return this->viewport;
 }
 
+uint32_t context::effective_target_height() const
+{
+	auto fb = this->get_framebuffer();
+	if (fb) {
+		return fb->dims().y();
+	}
+	return this->native_window.get().get_dims().y();
+}
+
 void context::set_viewport(const r4::rectangle<uint32_t>& r)
 {
 	// store the viewport in top-left origin coordinates
 	this->viewport = r;
 
-	// OpenGL uses a bottom-left origin for glViewport(). The viewport always
-	// covers the whole target (its top-left position is (0, 0) and its size matches
-	// the target's size), so its bottom-left equivalent is (0, 0, w, h).
+	// OpenGL uses a bottom-left origin for glViewport(): the viewport's top-left
+	// position is (r.p.x(), r.p.y()), so its bottom-left position is
+	// (r.p.x(), effective_target_height - r.p.y() - r.d.y()).
+	const uint32_t total_height = this->effective_target_height();
+	const int y_gl = int(total_height) - int(r.p.y()) - int(r.d.y());
+
 	glViewport(
-		GLint(0), //
-		GLint(0), //
+		GLint(r.p.x()), //
+		GLint(y_gl), //
 		GLint(r.d.x()),
 		GLint(r.d.y())
 	);
