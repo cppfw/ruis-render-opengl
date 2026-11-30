@@ -39,6 +39,11 @@ class context : public ruis::render::context
 	// the exact same coordinate convention set_viewport() accepts.
 	r4::rectangle<uint32_t> viewport{0, 0, 0, 0};
 
+	// The current framebuffer (nullptr means the default screen framebuffer).
+	// The base class tracks this as a weak_ptr but its get_framebuffer() is private,
+	// so the renderer records it here for effective_target_height().
+	std::weak_ptr<ruis::render::frame_buffer> current_fb;
+
 	// The height of the effective rendering target in pixels: the current framebuffer's
 	// height when rendering to a framebuffer, or the window's height otherwise. Used to
 	// convert between the framework's top-left origin coordinates and OpenGL's bottom-left origin.
