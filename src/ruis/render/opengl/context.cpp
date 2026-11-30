@@ -42,8 +42,8 @@ context::context(
 			.initial_matrix = ruis::mat4()
 				// OpenGL identity matrix:
 				//   viewport edges: left = -1, right = 1, top = 1, bottom = -1
-				//   z-axis towards viewer
-				.set_identity().scale(1, -1, -1).translate(-1, -1, -1).scale(2, 2, 2)
+				//   z-axis away (near -> -1, far -> +1)
+				.set_identity().scale(1, -1, 1).translate(-1, -1, -1).scale(2, 2, 2)
 		} // clang-format on
 	)
 {
