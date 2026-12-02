@@ -149,38 +149,21 @@ r4::rectangle<uint32_t> context::get_scissor() const
 	std::array<GLint, 4> osb{};
 	glGetIntegerv(GL_SCISSOR_BOX, osb.data());
 
-	// The scissor box may extend beyond the viewport: its origin may be
+	// The scissor box may extend beyond the target: its origin may be
 	// negative (or exceed the target extent) and width/height may be zero.
-	// Clamp the origin to zero and shrink the extent to match.
-	int x = osb[0];
-	int y = osb[1];
-	int w = osb[2];
-	int h = osb[3];
-	if (x < 0) {
-		w += x;
-		x = 0;
-	}
-	if (y < 0) {
-		h += y;
-		y = 0;
-	}
-	if (w < 0) {
-		w = 0;
-	}
-	if (h < 0) {
-		h = 0;
-	}
+	// Intersect the box with the target rectangle to clamp it to the target's extent.
+	const int total_width = int(this->effective_target_width());
+	const int total_height = int(this->effective_target_height());
+	auto rect = r4::rectangle<int>{osb[0], osb[1], osb[2], osb[3]}.intersection( //
+		r4::rectangle<int>{0, 0, total_width, total_height} //
+	);
 
 	// OpenGL reports the scissor in bottom-left origin coordinates;
-	// convert to the top-left origin convention used by the framework.
-	const int total_height = int(this->effective_target_height());
+	// convert to the top-left origin convention used by the framework
+	// by flipping only the origin's Y coordinate.
+	rect.p.y() = total_height - rect.p.y() - rect.d.y();
 
-	return {
-		uint32_t(x), //
-		uint32_t(total_height - y - h), //
-		uint32_t(w),
-		uint32_t(h)
-	};
+	return rect.to<uint32_t>();
 }
 
 void context::set_scissor(const r4::rectangle<uint32_t>& r)
@@ -203,6 +186,15 @@ r4::rectangle<uint32_t> context::get_viewport() const
 {
 	// the viewport is always stored in top-left origin coordinates
 	return this->viewport;
+}
+
+uint32_t context::effective_target_width() const
+{
+	auto fb = this->get_framebuffer();
+	if (fb) {
+		return fb->dims().x();
+	}
+	return this->native_window.get().get_dims().x();
 }
 
 uint32_t context::effective_target_height() const

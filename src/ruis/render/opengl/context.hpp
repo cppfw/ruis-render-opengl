@@ -43,6 +43,7 @@ class context : public ruis::render::context
 	// height when rendering to a framebuffer, or the window's height otherwise. Used to
 	// convert between the framework's top-left origin coordinates and OpenGL's bottom-left origin.
 	// The current framebuffer is tracked by the base class (see render::context).
+	uint32_t effective_target_width() const;
 	uint32_t effective_target_height() const;
 
 public:
