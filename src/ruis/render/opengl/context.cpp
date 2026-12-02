@@ -149,21 +149,37 @@ r4::rectangle<uint32_t> context::get_scissor() const
 	std::array<GLint, 4> osb{};
 	glGetIntegerv(GL_SCISSOR_BOX, osb.data());
 
-#ifdef DEBUG
-	for (auto n : osb) {
-		utki::assert(n >= 0, SL);
+	// The scissor box may extend beyond the viewport: its origin may be
+	// negative (or exceed the target extent) and width/height may be zero.
+	// Clamp the origin to zero and shrink the extent to match.
+	int x = osb[0];
+	int y = osb[1];
+	int w = osb[2];
+	int h = osb[3];
+	if (x < 0) {
+		w += x;
+		x = 0;
 	}
-#endif
+	if (y < 0) {
+		h += y;
+		y = 0;
+	}
+	if (w < 0) {
+		w = 0;
+	}
+	if (h < 0) {
+		h = 0;
+	}
 
 	// OpenGL reports the scissor in bottom-left origin coordinates;
 	// convert to the top-left origin convention used by the framework.
 	const int total_height = int(this->effective_target_height());
 
 	return {
-		uint32_t(osb[0]), //
-		uint32_t(total_height - osb[1] - osb[3]), //
-		uint32_t(osb[2]),
-		uint32_t(osb[3])
+		uint32_t(x), //
+		uint32_t(total_height - y - h), //
+		uint32_t(w),
+		uint32_t(h)
 	};
 }
 
