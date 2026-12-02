@@ -152,7 +152,7 @@ r4::rectangle<uint32_t> context::get_scissor() const
 	// The scissor box may extend beyond the target: its origin may be
 	// negative (or exceed the target extent) and width/height may be zero.
 	// Intersect the box with the target rectangle to clamp it to the target's extent.
-	auto dims = this->get_effective_target_dims();
+	auto dims = this->get_target_dims();
 	const int total_width = int(dims.x());
 	const int total_height = int(dims.y());
 	auto rect = r4::rectangle<int>{osb[0], osb[1], osb[2], osb[3]}.intersection( //
@@ -171,7 +171,7 @@ void context::set_scissor(const r4::rectangle<uint32_t>& r)
 {
 	// the given rectangle is in top-left origin coordinates (x right, y down);
 	// convert to the bottom-left origin coordinates expected by glScissor().
-	const int total_height = int(this->get_effective_target_dims().y());
+	const int total_height = int(this->get_target_dims().y());
 	const int y_gl = total_height - int(r.p.y()) - int(r.d.y());
 
 	glScissor(
@@ -189,7 +189,7 @@ r4::rectangle<uint32_t> context::get_viewport() const
 	return this->viewport;
 }
 
-r4::vector2<uint32_t> context::get_effective_target_dims() const
+r4::vector2<uint32_t> context::get_target_dims() const
 {
 	auto fb = this->get_framebuffer();
 	if (fb) {
@@ -205,8 +205,8 @@ void context::set_viewport(const r4::rectangle<uint32_t>& r)
 
 	// OpenGL uses a bottom-left origin for glViewport(): the viewport's top-left
 	// position is (r.p.x(), r.p.y()), so its bottom-left position is
-	// (r.p.x(), get_effective_target_dims().y() - r.p.y() - r.d.y()).
-	const uint32_t total_height = this->get_effective_target_dims().y();
+	// (r.p.x(), get_target_dims().y() - r.p.y() - r.d.y()).
+	const uint32_t total_height = this->get_target_dims().y();
 	const int y_gl = int(total_height) - int(r.p.y()) - int(r.d.y());
 
 	glViewport(

@@ -43,7 +43,7 @@ class context : public ruis::render::context
 	// dimensions when rendering to a framebuffer, or the window's dimensions otherwise. Used to
 	// convert between the framework's top-left origin coordinates and OpenGL's bottom-left origin.
 	// The current framebuffer is tracked by the base class (see render::context).
-	r4::vector2<uint32_t> get_effective_target_dims() const;
+	r4::vector2<uint32_t> get_target_dims() const;
 
 public:
 	context(
