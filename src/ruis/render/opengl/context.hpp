@@ -39,12 +39,11 @@ class context : public ruis::render::context
 	// the exact same coordinate convention set_viewport() accepts.
 	r4::rectangle<uint32_t> viewport{0, 0, 0, 0};
 
-	// The height of the effective rendering target in pixels: the current framebuffer's
-	// height when rendering to a framebuffer, or the window's height otherwise. Used to
+	// The dimensions of the effective rendering target in pixels: the current framebuffer's
+	// dimensions when rendering to a framebuffer, or the window's dimensions otherwise. Used to
 	// convert between the framework's top-left origin coordinates and OpenGL's bottom-left origin.
 	// The current framebuffer is tracked by the base class (see render::context).
-	uint32_t effective_target_width() const;
-	uint32_t effective_target_height() const;
+	r4::vector2<uint32_t> get_effective_target_dims() const;
 
 public:
 	context(
