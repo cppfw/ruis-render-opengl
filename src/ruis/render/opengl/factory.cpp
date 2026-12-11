@@ -69,6 +69,19 @@ utki::version_duplet parse_opengl_version(std::string_view version_string)
 		o << "OpenGL version: " << version_string << std::endl;
 	});
 
+	// the GL_VERSION string may be prefixed with a non-numeric part,
+	// e.g. "OpenGL ES 3.2 Mesa 25.0.7" on GLES implementations, so skip
+	// everything before the first digit
+	{
+		auto pos = version_string.find_first_of("0123456789");
+		if (pos == std::string_view::npos) {
+			throw std::runtime_error(
+				"parse_opengl_version(): could not find version number in '" + std::string{version_string} + "'"
+			);
+		}
+		version_string = version_string.substr(pos);
+	}
+
 	utki::string_parser version_parser(version_string);
 
 	auto major = version_parser.read_number<uint16_t>();
